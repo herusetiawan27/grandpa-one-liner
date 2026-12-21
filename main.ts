@@ -24,8 +24,20 @@ function validate(text: string): void {
   if (text.trim().length === 0) {
     throw new Error("entry must not be only whitespace");
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("entry must be a single line");
+  // A one-liner must be a single printable line: reject every C0/C1
+  // control character (newline, carriage return, tab, NUL, DEL, ...),
+  // not just line breaks, so no invisible character can slip through
+  // and alter how the entry is read or measured.
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) {
+      throw new Error(
+        `entry must be a single printable line, found control character U+${code
+          .toString(16)
+          .toUpperCase()
+          .padStart(4, "0")}`,
+      );
+    }
   }
   // It has to read as a text a grandpa actually sent: first person,
   // complete sentences, and his sign-off at the end.
